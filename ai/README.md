@@ -259,6 +259,16 @@ resources:
     nvidia.com/gpu: 1
 ```
 
+### Partage du GPU (time-slicing)
+
+Par défaut, le Device Plugin annonce chaque GPU physique `NVIDIA_GPU_REPLICAS` fois (4 par défaut, `ai/versions.env`) : quatre pods qui demandent `nvidia.com/gpu: 1` peuvent tourner en même temps sur la même carte, par exemple plusieurs serveurs de modèles. Le calcul est partagé par tranches de temps ; **la mémoire n'est pas isolée**, chaque workload doit donc borner la sienne (vLLM : `--gpu-memory-utilization`). Une demande supérieure à 1 est refusée.
+
+```bash
+NVIDIA_GPU_REPLICAS=1 make -C ai install-device-plugin   # revenir à un GPU entier par pod
+```
+
+Configuration : `ai/kind/device-plugin-values.yaml.tpl`.
+
 Installation ciblée :
 
 ```bash
