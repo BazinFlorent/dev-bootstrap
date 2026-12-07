@@ -10,11 +10,18 @@ source "${AI_DIR}/versions.env"
 
 require_cmd helm
 require_cmd kubectl
+require_cmd envsubst
+
+if ! [[ "${NVIDIA_GPU_REPLICAS}" =~ ^[1-9][0-9]*$ ]]; then
+  echo "[ERROR] NVIDIA_GPU_REPLICAS doit être un entier >= 1 : ${NVIDIA_GPU_REPLICAS}" >&2
+  exit 1
+fi
 
 echo "==> Installation du NVIDIA Device Plugin"
 echo "    Cluster   : ${KIND_CLUSTER}"
 echo "    Namespace : ${NVIDIA_DEVICE_PLUGIN_NAMESPACE}"
 echo "    Version   : ${NVIDIA_DEVICE_PLUGIN_VERSION}"
+echo "    Partage   : ${NVIDIA_GPU_REPLICAS} pod(s) par GPU (time-slicing)"
 
 if ! kind_exists; then
   echo "[ERROR] Cluster Kind introuvable : ${KIND_CLUSTER}" >&2
@@ -31,7 +38,8 @@ helm upgrade --install nvidia-device-plugin \
   --kube-context "${KIND_CONTEXT}" \
   --namespace "${NVIDIA_DEVICE_PLUGIN_NAMESPACE}" \
   --create-namespace \
-  --version "${NVIDIA_DEVICE_PLUGIN_VERSION}"
+  --version "${NVIDIA_DEVICE_PLUGIN_VERSION}" \
+  --values <(NVIDIA_GPU_REPLICAS="${NVIDIA_GPU_REPLICAS}" envsubst '${NVIDIA_GPU_REPLICAS}' <"${AI_DIR}/kind/device-plugin-values.yaml.tpl")
 
 echo
 echo "==> Attente du NVIDIA Device Plugin"
@@ -43,4 +51,4 @@ kubectl \
   --timeout=120s
 
 echo
-echo "[OK] NVIDIA Device Plugin installé"
+echo "[OK] NVIDIA Device Plugin installé (nvidia.com/gpu annoncé ${NVIDIA_GPU_REPLICAS} fois par GPU physique)"
